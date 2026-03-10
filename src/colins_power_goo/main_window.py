@@ -127,18 +127,18 @@ class MainWindow(QMainWindow):
         self.tool_group.setExclusive(True)
 
         tool_specs = [
-            ("Pull", Tool.PULL, "#ff6b6b", "#121826"),
-            ("Push", Tool.PUSH, "#f8961e", "#121826"),
-            ("Twirl", Tool.TWIRL, "#f9c74f", "#121826"),
-            ("Pinch", Tool.PINCH, "#43aa8b", "#ffffff"),
-            ("Bulge", Tool.BULGE, "#4d9de0", "#ffffff"),
-            ("Freeze", Tool.FREEZE, "#7b61ff", "#ffffff"),
+            ("Pull", Tool.PULL, "#ff6b6b", "#121826", "1"),
+            ("Push", Tool.PUSH, "#f8961e", "#121826", "2"),
+            ("Twirl", Tool.TWIRL, "#f9c74f", "#121826", "3"),
+            ("Pinch", Tool.PINCH, "#43aa8b", "#ffffff", "4"),
+            ("Bulge", Tool.BULGE, "#4d9de0", "#ffffff", "5"),
+            ("Freeze", Tool.FREEZE, "#7b61ff", "#ffffff", "6"),
         ]
 
         self.tool_buttons: dict[Tool, QPushButton] = {}
 
-        for label, tool, color, text_color in tool_specs:
-            btn = QPushButton(label)
+        for label, tool, color, text_color, shortcut in tool_specs:
+            btn = QPushButton(f"{label}  [{shortcut}]")
             btn.setCheckable(True)
             btn.setMinimumHeight(54)
             btn.setStyleSheet(
@@ -156,6 +156,7 @@ class MainWindow(QMainWindow):
                 "padding-bottom: 6px;"
                 "}"
             )
+            btn.setShortcut(shortcut)
             btn.clicked.connect(lambda checked=False, t=tool: self.select_tool(t))
             self.tool_group.addButton(btn)
             self.tool_buttons[tool] = btn

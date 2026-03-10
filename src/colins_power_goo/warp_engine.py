@@ -112,6 +112,11 @@ def drag_mesh_point(
     image_width: int,
     image_height: int,
 ) -> bool:
+    """Directly drag a single mesh control point by a pixel delta.
+
+    Returns True if the point moved, False if it was locked or clamping kept
+    it in place.
+    """
     if mesh.locked_mask[row, col]:
         return False
 

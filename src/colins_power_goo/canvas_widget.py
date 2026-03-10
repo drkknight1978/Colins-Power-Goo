@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 from PySide6.QtCore import QPoint, QRectF, Qt, Signal
-from PySide6.QtGui import QColor, QImage, QImageReader, QPaintEvent, QPainter, QPen
+from PySide6.QtGui import QColor, QImage, QImageReader, QMouseEvent, QPaintEvent, QPainter, QPen, QResizeEvent
 from PySide6.QtWidgets import QWidget
 
 from .history import MeshHistory
@@ -12,6 +12,21 @@ from .image_ops import qimage_to_rgba_array, rgba_array_to_qimage, scale_to_fit
 from .mesh import Mesh
 from .types import Tool
 from .warp_engine import apply_tool_step, drag_mesh_point, warp_image
+
+# Mesh configuration
+DEFAULT_GRID_ROWS = 40
+DEFAULT_GRID_COLS = 40
+HISTORY_CAPACITY = 120
+
+# Brush defaults
+DEFAULT_BRUSH_SIZE = 70
+DEFAULT_BRUSH_STRENGTH = 0.55
+
+# UI constants
+CANVAS_MIN_WIDTH = 520
+CANVAS_MIN_HEIGHT = 420
+CANVAS_PADDING = 16
+GRID_POINT_SNAP_DISTANCE = 14.0
 
 
 class CanvasWidget(QWidget):
@@ -21,17 +36,17 @@ class CanvasWidget(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.setMouseTracking(True)
-        self.setMinimumSize(520, 420)
+        self.setMinimumSize(CANVAS_MIN_WIDTH, CANVAS_MIN_HEIGHT)
 
         self.tool = Tool.PULL
-        self.brush_size = 70
-        self.brush_strength = 0.55
+        self.brush_size = DEFAULT_BRUSH_SIZE
+        self.brush_strength = DEFAULT_BRUSH_STRENGTH
         self.show_grid = False
         self.grid_edit_mode = False
         self.twirl_ccw = True
 
-        self.mesh = Mesh(rows=40, cols=40)
-        self.history = MeshHistory(capacity=120)
+        self.mesh = Mesh(rows=DEFAULT_GRID_ROWS, cols=DEFAULT_GRID_COLS)
+        self.history = MeshHistory(capacity=HISTORY_CAPACITY)
 
         self.original_qimage: QImage | None = None
         self.original_rgba: np.ndarray | None = None
@@ -90,8 +105,8 @@ class CanvasWidget(QWidget):
         self.original_qimage = image
         self.original_rgba = qimage_to_rgba_array(image)
 
-        self.mesh = Mesh(rows=40, cols=40)
-        self.history = MeshHistory(capacity=120)
+        self.mesh = Mesh(rows=DEFAULT_GRID_ROWS, cols=DEFAULT_GRID_COLS)
+        self.history = MeshHistory(capacity=HISTORY_CAPACITY)
         self.history.reset(self.mesh)
         self._emit_history_state()
 
@@ -142,13 +157,13 @@ class CanvasWidget(QWidget):
             return qimg.save(out_path, "JPG", quality=95)
         return qimg.save(out_path, "PNG")
 
-    def resizeEvent(self, event) -> None:  # type: ignore[override]
+    def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         if self.has_image:
             self._update_display_source()
             self._rerender_display()
 
-    def mousePressEvent(self, event) -> None:  # type: ignore[override]
+    def mousePressEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton or not self.has_image:
             return
 
@@ -167,7 +182,7 @@ class CanvasWidget(QWidget):
                 img_pos[1],
                 w,
                 h,
-                max_distance=14.0,
+                max_distance=GRID_POINT_SNAP_DISTANCE,
             )
         else:
             changed = self._apply_tool_at(img_pos, (0.0, 0.0))
@@ -175,7 +190,7 @@ class CanvasWidget(QWidget):
             if changed:
                 self._rerender_display()
 
-    def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
         if not self.has_image:
             return
 
@@ -202,7 +217,7 @@ class CanvasWidget(QWidget):
 
         self.update()
 
-    def mouseReleaseEvent(self, event) -> None:  # type: ignore[override]
+    def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             return
 
@@ -215,7 +230,7 @@ class CanvasWidget(QWidget):
         self.active_grid_point = None
         self.last_img_pos = None
 
-    def leaveEvent(self, event) -> None:  # type: ignore[override]
+    def leaveEvent(self, event: object) -> None:
         super().leaveEvent(event)
         self.hover_img_pos = None
         self.update()
@@ -324,7 +339,7 @@ class CanvasWidget(QWidget):
         if self.original_qimage is None:
             return
 
-        scaled = scale_to_fit(self.original_qimage, max(1, self.width() - 16), max(1, self.height() - 16))
+        scaled = scale_to_fit(self.original_qimage, max(1, self.width() - CANVAS_PADDING), max(1, self.height() - CANVAS_PADDING))
         self.display_rgba = qimage_to_rgba_array(scaled)
         self.display_size = (scaled.width(), scaled.height())
         self._refresh_image_origin()

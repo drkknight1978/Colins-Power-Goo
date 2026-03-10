@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from typing import List
-
 import numpy as np
 
 from .mesh import Mesh, MeshSnapshot
@@ -10,7 +8,7 @@ from .mesh import Mesh, MeshSnapshot
 class MeshHistory:
     def __init__(self, capacity: int = 80) -> None:
         self.capacity = max(1, capacity)
-        self._states: List[MeshSnapshot] = []
+        self._states: list[MeshSnapshot] = []
         self._index = -1
 
     @property
